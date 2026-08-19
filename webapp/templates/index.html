@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Аренда квартир · Тюмень</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏠</text></svg>">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">🏠</span>
+    <div>
+      <h1>Аренда квартир · Тюмень</h1>
+      <div class="subtitle">парсер Avito с уведомлениями в Telegram</div>
+    </div>
+  </div>
+  <div class="controls">
+    <span id="status-badge" class="badge badge-stopped">остановлен</span>
+    <button id="btn-start" class="btn btn-primary">▶ Запустить</button>
+    <button id="btn-stop" class="btn btn-danger hidden">⏹ Остановить</button>
+    <button id="btn-check" class="btn">🔄 Проверить сейчас</button>
+    <button id="btn-wizard" class="btn" title="Мастер настройки">🧭</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="dashboard">Дашборд</button>
+  <button class="tab" data-tab="settings">Настройки</button>
+  <button class="tab" data-tab="ads">Объявления</button>
+  <button class="tab" data-tab="logs">Логи</button>
+</nav>
+
+<main>
+  <!-- ============ ДАШБОРД ============ -->
+  <section id="tab-dashboard" class="tab-panel active">
+    <div id="alert-box"></div>
+
+    <div class="cards">
+      <div class="card"><div class="card-label">Состояние</div><div class="card-value" id="st-state">—</div><div class="card-note" id="st-uptime"></div></div>
+      <div class="card"><div class="card-label">Найдено за сессию</div><div class="card-value" id="st-session">0</div><div class="card-note">с момента запуска</div></div>
+      <div class="card"><div class="card-label">Найдено сегодня</div><div class="card-value" id="st-today">0</div><div class="card-note" id="st-total"></div></div>
+      <div class="card"><div class="card-label">Проверок сделано</div><div class="card-value" id="st-cycles">0</div><div class="card-note" id="st-next"></div></div>
+      <div class="card"><div class="card-label">Запросы к Avito</div><div class="card-value" id="st-requests">0 / 0</div><div class="card-note">успешные / неудачные</div></div>
+      <div class="card"><div class="card-label">Средняя цена</div><div class="card-value" id="st-avg">—</div><div class="card-note">по найденным</div></div>
+    </div>
+
+    <div class="panel">
+      <h2>Последние находки</h2>
+      <div id="recent-ads" class="ads-grid"></div>
+    </div>
+  </section>
+
+  <!-- ============ НАСТРОЙКИ ============ -->
+  <section id="tab-settings" class="tab-panel">
+    <div class="settings-actions">
+      <button id="btn-save" class="btn btn-primary">💾 Сохранить настройки</button>
+      <span id="save-hint" class="hint"></span>
+    </div>
+
+    <div class="panel">
+      <h2>Что отслеживаем</h2>
+      <div class="field">
+        <label>Готовые ссылки</label>
+        <select id="preset-select"><option value="">— выбрать шаблон —</option></select>
+        <div class="hint">Можно вставить свою ссылку: настрой поиск на avito.ru и скопируй адрес из строки браузера.</div>
+      </div>
+      <div class="field">
+        <label>Ссылки на поиск Avito <span class="hint">(по одной в строке)</span></label>
+        <textarea id="urls" rows="3" spellcheck="false"></textarea>
+      </div>
+      <div class="grid-3">
+        <div class="field"><label>Страниц на ссылку</label><input type="number" id="count" min="1" max="10"></div>
+        <div class="field"><label>Пауза между проверками, сек</label><input type="number" id="pause_general" min="30"></div>
+        <div class="field"><label>Не старше, часов <span class="hint">(0 = любые)</span></label><input type="number" id="max_age_hours" min="0"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Параметры квартиры</h2>
+      <div class="grid-2">
+        <div class="field"><label>Цена от, ₽/мес</label><input type="number" id="min_price" min="0"></div>
+        <div class="field"><label>Цена до, ₽/мес</label><input type="number" id="max_price" min="0"></div>
+      </div>
+      <div class="field">
+        <label>Комнатность</label>
+        <div class="checks" id="rooms-checks">
+          <label><input type="checkbox" value="0"> Студия</label>
+          <label><input type="checkbox" value="1"> 1-комн.</label>
+          <label><input type="checkbox" value="2"> 2-комн.</label>
+          <label><input type="checkbox" value="3"> 3-комн.</label>
+          <label><input type="checkbox" value="4"> 4-комн.</label>
+          <label><input type="checkbox" value="-1"> Комната</label>
+        </div>
+        <div class="hint">Ничего не отмечено — подходит любая.</div>
+      </div>
+      <div class="grid-4">
+        <div class="field"><label>Площадь от, м²</label><input type="number" id="min_area" min="0" step="0.5"></div>
+        <div class="field"><label>Площадь до, м²</label><input type="number" id="max_area" min="0" step="0.5"></div>
+        <div class="field"><label>Этаж от</label><input type="number" id="min_floor" min="0"></div>
+        <div class="field"><label>Этаж до</label><input type="number" id="max_floor" min="0"></div>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="exclude_first_floor"> Не первый этаж</label>
+        <label><input type="checkbox" id="exclude_last_floor"> Не последний этаж</label>
+        <label><input type="checkbox" id="exclude_daily"> Убрать посуточную аренду</label>
+        <label><input type="checkbox" id="require_photo"> Только с фото</label>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Адрес и слова</h2>
+      <div class="grid-2">
+        <div class="field"><label>Показывать только эти районы/улицы <span class="hint">(по одному в строке)</span></label><textarea id="address_include" rows="3"></textarea></div>
+        <div class="field"><label>Исключить районы/улицы</label><textarea id="address_exclude" rows="3"></textarea></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Обязательные слова <span class="hint">(есть хотя бы одно)</span></label><textarea id="keys_word_white_list" rows="3"></textarea></div>
+        <div class="field"><label>Стоп-слова <span class="hint">(объявление отбрасывается)</span></label><textarea id="keys_word_black_list" rows="3"></textarea></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Telegram</h2>
+      <div class="grid-2">
+        <div class="field">
+          <label>Токен бота</label>
+          <input type="text" id="tg_token" placeholder="123456789:AAE..." spellcheck="false">
+          <div class="hint">Получить у <a href="https://t.me/BotFather" target="_blank">@BotFather</a></div>
+        </div>
+        <div class="field">
+          <label>Chat ID <span class="hint">(по одному в строке)</span></label>
+          <textarea id="tg_chat_id" rows="2" spellcheck="false"></textarea>
+          <div class="hint">Свой ID узнать у <a href="https://t.me/userinfobot" target="_blank">@userinfobot</a>. Не забудь написать боту первым.</div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Прокси для Telegram <span class="hint">(если TG заблокирован)</span></label><input type="text" id="proxy_notifier" placeholder="user:pass@ip:port"></div>
+        <div class="field checks-field">
+          <div class="checks">
+            <label><input type="checkbox" id="send_photos"> Слать фото <span class="hint">— одну, из выдачи</span></label>
+            <label><input type="checkbox" id="tg_only_text"> Только текст</label>
+          </div>
+        </div>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="first_run_silent"> Первый запуск молча <span class="hint">— запомнить текущие объявления и не слать их пачкой</span></label>
+      </div>
+      <button id="btn-tg-test" class="btn">📨 Отправить тестовое сообщение</button>
+    </div>
+
+    <div class="panel">
+      <h2>Сессия Avito</h2>
+      <div id="session-state" class="session-state">Проверяю...</div>
+
+      <div class="notice">
+        Парсер работает от твоего имени: с теми же cookies и тем же браузером.
+        Avito привязывает сессию к IP, поэтому заходить на avito.ru нужно
+        <b>через VPN этого сервера</b> — тогда IP браузера и парсера совпадут.
+      </div>
+
+      <ol class="steps">
+        <li>
+          <b>Поставь расширение</b> — один раз
+          <div class="hint">Оно переносит сессию, включая вход в аккаунт, и обновляет её само каждые 15 минут.</div>
+          <div class="row-actions">
+            <a id="btn-extension" class="btn btn-primary" href="/api/session/extension.zip">⬇ Скачать расширение</a>
+          </div>
+          <details class="advanced">
+            <summary>Как установить</summary>
+            <ol class="wizard-steps-list">
+              <li>Распакуй скачанный архив в постоянную папку</li>
+              <li>Открой <code>chrome://extensions</code></li>
+              <li>Включи «Режим разработчика» справа сверху</li>
+              <li>Нажми «Загрузить распакованное расширение» и выбери папку <code>avito-session-sync</code></li>
+            </ol>
+            <div class="hint">Адрес админки и токен уже вшиты в архив — настраивать внутри нечего.</div>
+          </details>
+        </li>
+        <li>
+          <b>Войди в Avito через VPN сервера</b>
+          <div class="hint">Открой avito.ru, пройди проверку, если покажут, и войди в аккаунт.</div>
+          <div class="row-actions">
+            <a class="btn" href="https://www.avito.ru/" target="_blank" rel="noopener">↗ Открыть Avito</a>
+            <button id="btn-session-check" class="btn">Проверить сессию</button>
+          </div>
+        </li>
+      </ol>
+
+      <details class="advanced">
+        <summary>Без установки расширения</summary>
+        <div class="info">
+          Закладка переносит только то, что видно странице. Вход в аккаунт так
+          <b>не переносится</b> — сессия будет анонимной и проживёт около суток.
+        </div>
+        <p>Перетащи эту ссылку в панель закладок, затем нажимай её, находясь на avito.ru:</p>
+        <p><a id="bookmarklet" class="bookmarklet" href="#">🍪 Сессия → парсер</a></p>
+        <div class="field" style="margin-top:14px">
+          <label>Совсем вручную <span class="hint">(в консоли avito.ru: <code>copy(document.cookie)</code>)</span></label>
+          <textarea id="cookies-raw" rows="3" placeholder="ft=...; _avisc=..." spellcheck="false"></textarea>
+          <button id="btn-cookies-import" class="btn">Импортировать вставленное</button>
+        </div>
+      </details>
+    </div>
+
+    <div class="panel">
+      <h2>Сеть и запросы</h2>
+      <div class="grid-2">
+        <div class="field"><label>Прокси <span class="hint">user:pass@ip:port · SOCKS5: socks5://user:pass@ip:port</span></label><input type="text" id="proxy_string" spellcheck="false"></div>
+        <div class="field"><label>Ссылка смены IP <span class="hint">(для мобильных прокси)</span></label><input type="text" id="proxy_change_url" spellcheck="false"></div>
+      </div>
+      <div class="grid-4">
+        <div class="field"><label>Таймаут, сек</label><input type="number" id="timeout" min="5"></div>
+        <div class="field"><label>Повторов при ошибке</label><input type="number" id="max_count_of_retry" min="1"></div>
+        <div class="field"><label>Пауза между запросами, сек</label><input type="number" id="pause_between_links" min="1"></div>
+        <div class="field"><label>Пауза после защиты, сек</label><input type="number" id="block_cooldown" min="30"></div>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="use_own_cookies"> Использовать сохранённую сессию</label>
+        <label><input type="checkbox" id="auto_refresh_cookies"> Искать браузер на этой машине
+          <span class="hint">— на сервере браузера нет, можно выключить</span></label>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ОБЪЯВЛЕНИЯ ============ -->
+  <section id="tab-ads" class="tab-panel">
+    <div class="settings-actions">
+      <input type="search" id="ads-search" placeholder="Поиск по названию, адресу, описанию...">
+      <button id="btn-ads-clear" class="btn btn-danger-ghost">Очистить историю</button>
+    </div>
+    <div id="ads-list" class="ads-grid"></div>
+  </section>
+
+  <!-- ============ ЛОГИ ============ -->
+  <section id="tab-logs" class="tab-panel">
+    <div class="settings-actions">
+      <label class="checks"><input type="checkbox" id="logs-autoscroll" checked> Автопрокрутка</label>
+      <button id="btn-logs-clear" class="btn btn-danger-ghost">Очистить</button>
+    </div>
+    <pre id="logs-box" class="logs"></pre>
+  </section>
+</main>
+
+
+<!-- ============ МАСТЕР НАСТРОЙКИ ============ -->
+<div id="wizard" class="wizard hidden">
+  <div class="wizard-card">
+    <div class="wizard-progress">
+      <div class="wizard-dot" data-step="1"></div>
+      <div class="wizard-dot" data-step="2"></div>
+      <div class="wizard-dot" data-step="3"></div>
+      <div class="wizard-dot" data-step="4"></div>
+      <div class="wizard-dot" data-step="5"></div>
+    </div>
+
+    <!-- шаг 1 -->
+    <div class="wizard-step" data-step="1">
+      <div class="wizard-icon">🏠</div>
+      <h2>Настроим парсер аренды</h2>
+      <p class="wizard-lead">
+        Парсер следит за новыми объявлениями об аренде квартир на Avito и присылает
+        подходящие в Telegram — с фотографиями, параметрами и ссылкой.
+      </p>
+      <div class="wizard-list">
+        <div class="wizard-list-item"><span>1</span><div><b>Telegram-бот</b><br><span class="hint">куда будут приходить объявления — сделаем за пару минут</span></div></div>
+        <div class="wizard-list-item"><span>2</span><div><b>Доступ к Avito</b><br><span class="hint">проверим, пускает ли Avito с твоего адреса</span></div></div>
+        <div class="wizard-list-item"><span>3</span><div><b>Что искать</b><br><span class="hint">город, цена, комнатность</span></div></div>
+      </div>
+      <div class="wizard-actions">
+        <button class="btn btn-link" data-wizard="skip">Пропустить, настрою сам</button>
+        <button class="btn btn-primary" data-wizard="next">Начать →</button>
+      </div>
+    </div>
+
+    <!-- шаг 2 -->
+    <div class="wizard-step" data-step="2">
+      <h2>Шаг 1. Telegram-бот</h2>
+      <p class="wizard-lead">Бот будет присылать тебе новые объявления.</p>
+      <ol class="wizard-steps-list">
+        <li>Открой <a href="https://t.me/BotFather" target="_blank">@BotFather</a> и отправь <code>/newbot</code></li>
+        <li>Придумай имя бота — в ответ придёт токен, скопируй его сюда</li>
+      </ol>
+      <div class="field">
+        <label>Токен бота</label>
+        <input type="text" id="wz_tg_token" placeholder="123456789:AAE-xxxxxxxxxxxxxxxxxxxxxxxx" spellcheck="false">
+      </div>
+      <ol class="wizard-steps-list" start="3">
+        <li>Узнай свой ID у <a href="https://t.me/userinfobot" target="_blank">@userinfobot</a></li>
+        <li><b>Напиши своему боту любое сообщение</b> — без этого он не сможет тебе ответить</li>
+      </ol>
+      <div class="field">
+        <label>Твой Chat ID <span class="hint">(несколько получателей — по одному в строке)</span></label>
+        <textarea id="wz_tg_chat_id" rows="2" placeholder="123456789" spellcheck="false"></textarea>
+      </div>
+      <div id="wz-tg-result" class="wizard-result"></div>
+      <div class="wizard-actions">
+        <button class="btn btn-link" data-wizard="back">← Назад</button>
+        <div class="wizard-actions-right">
+          <button class="btn" data-wizard="skip-step">Пропустить</button>
+          <button class="btn btn-primary" id="wz-tg-check">Проверить связь</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- шаг 3 -->
+    <div class="wizard-step" data-step="3">
+      <h2>Шаг 2. Вход в Avito</h2>
+      <p class="wizard-lead">
+        Парсер ходит к Avito от твоего имени. Сессию приносит твой браузер —
+        сам сервер получить её не может, там нет браузера.
+      </p>
+      <div class="notice">
+        <b>Важно:</b> подключись к VPN этого сервера <u>перед</u> входом на Avito.
+        Сессия привязана к IP: если войти со своего домашнего адреса, на сервере она не заработает.
+      </div>
+
+      <ol class="steps">
+        <li>
+          <b>Поставь расширение</b>
+          <div class="hint">Переносит сессию вместе с входом в аккаунт и обновляет её сама каждые 15 минут.</div>
+          <div class="row-actions">
+            <a id="wz-extension" class="btn btn-primary" href="/api/session/extension.zip">⬇ Скачать расширение</a>
+          </div>
+          <details class="advanced">
+            <summary>Как установить</summary>
+            <ol class="wizard-steps-list">
+              <li>Распакуй архив в постоянную папку</li>
+              <li>Открой <code>chrome://extensions</code>, включи «Режим разработчика»</li>
+              <li>«Загрузить распакованное расширение» → папка <code>avito-session-sync</code></li>
+            </ol>
+          </details>
+        </li>
+        <li>
+          <b>Войди в Avito</b>
+          <div class="hint">Пройди проверку, если покажут, и войди в свой аккаунт. Расширение перенесёт сессию само.</div>
+          <div class="row-actions">
+            <a class="btn" href="https://www.avito.ru/" target="_blank" rel="noopener">↗ Открыть Avito и войти</a>
+          </div>
+        </li>
+      </ol>
+
+      <div id="wz-session-result" class="wizard-result"></div>
+
+      <div class="field hidden" id="wz-proxy-field">
+        <label>Прокси <span class="hint">user:pass@ip:port · для SOCKS5 добавь socks5:// в начало</span></label>
+        <input type="text" id="wz_proxy_string" placeholder="user:pass@1.2.3.4:8000" spellcheck="false">
+      </div>
+      <div class="wizard-actions">
+        <button class="btn btn-link" data-wizard="back">← Назад</button>
+        <div class="wizard-actions-right">
+          <button class="btn" data-wizard="skip-step">Пропустить</button>
+          <button class="btn btn-primary" id="wz-session-check">Проверить сессию</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- шаг 4 -->
+    <div class="wizard-step" data-step="4">
+      <h2>Шаг 3. Что искать</h2>
+      <p class="wizard-lead">Базовые условия — потом можно поменять в настройках.</p>
+      <div class="field">
+        <label>Поиск на Avito</label>
+        <select id="wz_preset"></select>
+        <div class="hint">Своя ссылка: настрой поиск на avito.ru, включи сортировку «по дате» и вставь адрес ниже.</div>
+      </div>
+      <div class="field">
+        <label>Ссылка</label>
+        <textarea id="wz_url" rows="2" spellcheck="false"></textarea>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Цена от, ₽/мес</label><input type="number" id="wz_min_price" min="0"></div>
+        <div class="field"><label>Цена до, ₽/мес</label><input type="number" id="wz_max_price" min="0"></div>
+      </div>
+      <div class="field">
+        <label>Комнатность <span class="hint">(ничего не отмечено — любая)</span></label>
+        <div class="checks" id="wz-rooms">
+          <label><input type="checkbox" value="0"> Студия</label>
+          <label><input type="checkbox" value="1"> 1-комн.</label>
+          <label><input type="checkbox" value="2"> 2-комн.</label>
+          <label><input type="checkbox" value="3"> 3-комн.</label>
+          <label><input type="checkbox" value="4"> 4-комн.</label>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Проверять раз в, секунд</label><input type="number" id="wz_pause" min="60"></div>
+        <div class="field"><label>Объявления не старше, часов</label><input type="number" id="wz_max_age" min="0"></div>
+      </div>
+      <div class="wizard-actions">
+        <button class="btn btn-link" data-wizard="back">← Назад</button>
+        <button class="btn btn-primary" data-wizard="next">Дальше →</button>
+      </div>
+    </div>
+
+    <!-- шаг 5 -->
+    <div class="wizard-step" data-step="5">
+      <div class="wizard-icon">✅</div>
+      <h2>Всё готово</h2>
+      <div id="wz-summary" class="wizard-summary"></div>
+      <div class="notice">
+        При первом запуске парсер молча запомнит объявления, которые уже висят на Avito,
+        чтобы не завалить чат сразу полусотней сообщений. В Telegram придут только новые.
+      </div>
+      <div class="wizard-actions">
+        <button class="btn btn-link" data-wizard="back">← Назад</button>
+        <button class="btn btn-primary" id="wz-finish">🚀 Запустить парсер</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

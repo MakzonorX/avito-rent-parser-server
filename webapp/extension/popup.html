@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { font: 14px/1.45 system-ui, sans-serif; width: 290px; margin: 0; padding: 14px; color: #1a1a1a; }
+    h1 { font-size: 15px; margin: 0 0 10px; }
+    button { width: 100%; padding: 9px; font-size: 14px; border: 0; border-radius: 7px;
+             background: #0af; color: #fff; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: default; }
+    .status { margin-top: 11px; padding: 9px; border-radius: 7px; background: #f2f4f7; font-size: 13px; }
+    .ok { background: #e6f5ea; color: #1b5e20; }
+    .fail { background: #fdecea; color: #a31515; }
+    .hint { color: #667; font-size: 12px; margin-top: 9px; }
+  </style>
+</head>
+<body>
+  <h1>Сессия Avito → парсер</h1>
+  <button id="sync">Синхронизировать сейчас</button>
+  <div id="status" class="status">—</div>
+  <div class="hint">
+    Синхронизация идёт сама каждые 15 минут, пока открыт Chrome и поднят туннель до сервера.
+  </div>
+  <script src="popup.js" type="module"></script>
+</body>
+</html>

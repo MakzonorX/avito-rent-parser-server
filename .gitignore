@@ -1,0 +1,13 @@
+# created by virtualenv automatically
+.secret.txt
+
+# локальное окружение и данные
+data/
+.venv/
+storage/
+database.db
+config.toml
+result/
+__pycache__/
+*.pyc
+logs/

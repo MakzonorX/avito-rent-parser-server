@@ -1,0 +1,24 @@
+[Unit]
+# Парсер аренды Avito. Поднимается сам после перезагрузки сервера.
+#
+#   sudo cp deploy/avito-parser.service /etc/systemd/system/
+#   sudo nano /etc/systemd/system/avito-parser.service   # поправить User и пути
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now avito-parser
+#   journalctl -u avito-parser -f
+Description=Avito rent parser
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/avito-rent-parser-server
+ExecStart=/home/ubuntu/avito-rent-parser-server/.venv/bin/python run_web.py
+Restart=always
+RestartSec=10
+# Админку наружу не открываем: доступ только через ssh-туннель
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

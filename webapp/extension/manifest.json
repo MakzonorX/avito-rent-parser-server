@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Avito → парсер аренды",
+  "version": "1.0",
+  "description": "Переносит сессию Avito в парсер на сервере. Без этого сессия живёт около суток и вход в аккаунт не переносится.",
+  "permissions": ["cookies", "alarms", "storage"],
+  "host_permissions": ["*://*.avito.ru/*", "__ADMIN_ORIGIN__"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Синхронизировать сессию Avito"
+  }
+}
