@@ -13,16 +13,9 @@ services:
     volumes:
       # Настройки, cookies, найденные объявления и логи переживают перезапуск
       - ./data:/app/data
-      # Профиль браузера — строго на чтение. Отсюда парсер берёт живые cookies
-      # Avito, чтобы сессия не устаревала. Другой браузер — поменяйте путь слева
-      # или задайте BROWSER_PROFILE_DIR в .env рядом с docker-compose.yml:
-      #   ~/.config/chromium, ~/.config/yandex-browser, ~/.config/BraveSoftware/Brave-Browser
-      - ${BROWSER_PROFILE_DIR:-${HOME}/.config/google-chrome}:/host-browser/profile:ro
     # Чтобы контейнер дотянулся до SOCKS5-туннеля на хосте
     # (scripts/telegram-tunnel.sh — обход блокировки Telegram с российских серверов)
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
       - TZ=Asia/Yekaterinburg
-      # Где искать профиль браузера внутри контейнера
-      - AVITO_BROWSER_PROFILES=/host-browser/profile
